@@ -1,0 +1,21 @@
+# VoiceLink tests
+
+**CI only.** `installer/smoke.ps1` installs and uninstalls real software, changes
+machine-wide voice and COM registrations, and invokes installer hooks that can stop
+running applications. Run it only on a disposable Windows runner. It requires
+`CI=true` or the explicit `-IAmCI` switch.
+
+On PRs to main and pushes to main, the CI build compiles both SAPI DLLs and
+packages the GUI. The dependent `installer-test` job downloads that exact
+installer onto a fresh x64 Windows runner and checks:
+
+| Layer | Coverage |
+| --- | --- |
+| Fresh install | Silent install to a custom directory, uninstall metadata, bundled files and both COM registry views. |
+| Voice discovery and speech | 64-bit and 32-bit Windows PowerShell enumerate the 11 built-in voices through System.Speech and SAPI.SpVoice. Each process synthesizes through a VoiceLink voice to a WAV. A loopback Python stub serves framed Kokoro PCM. The test checks duration and RMS without downloading a model. |
+| Uninstall | Removal of uninstall metadata, CLSIDs, and all VoiceLink classic and OneCore tokens in both registry views. |
+| Upgrade | Install the latest stable release, verify its version, install the PR build over it, then repeat the registration, speech and cleanup checks. Matching release and build versions produce an explicit skip. |
+
+The Actions job summary shows the result and evidence for each step. The
+setup-logic (Vitest), server (pytest), and Rust unit suites are planned
+as separate layers.
