@@ -32,8 +32,8 @@ readiness, removal selection, voice IDs, error messages, size and log formatting
 
 Filesystem tests create disposable data directories. The removal tests use real
 Windows file symlinks so canonicalizing a snapshot entry resolves to its blob.
-The runner must allow symlink creation. One ignored regression documents that
-removal also selects unrelated models published by Qwen. No test launches the
+The runner must allow symlink creation. A regression test checks that removal
+leaves other models published by Qwen (e.g. Qwen2.5) alone. No test launches the
 app, contacts a server, reads an installed config or edits the registry.
 
 ## Windows installer
