@@ -16,6 +16,7 @@ uvicorn[standard]>=0.34.0       # ASGI server with hot-reload
 python-multipart>=0.0.9         # Form/File uploads (Qwen3 voice cloning)
 
 # --- Configuration ---
+pydantic>=2                     # Request, response and settings models
 pydantic-settings>=2.7.0        # Settings from env vars / .env files
 pyyaml>=6.0                     # YAML config parsing
 
