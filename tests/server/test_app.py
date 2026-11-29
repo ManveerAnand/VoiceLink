@@ -54,8 +54,6 @@ def test_claim_port_rejects_second_server(monkeypatch, capsys):
     assert f"already running on {host}:{port}" in capsys.readouterr().err
 
 
-@pytest.mark.xfail(strict=True, raises=UnboundLocalError,
-                   reason="lifespan tears down an unassigned model after load_model raises")
 def test_failed_model_load_can_shut_down(model, monkeypatch):
     monkeypatch.setattr(main, "load_model", Mock(side_effect=RuntimeError("load failed")))
     with TestClient(main.app) as client:

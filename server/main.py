@@ -149,6 +149,7 @@ async def lifespan(app: FastAPI):
 
     # Load the TTS model
     t0 = time.perf_counter()
+    model = None
     try:
         model = load_model(
             settings.model.default_model,
