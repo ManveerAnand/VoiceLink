@@ -1,5 +1,20 @@
 # VoiceLink tests
 
+## Python inference server
+
+From the repository root, in a Python 3.11 virtual environment, run:
+
+```sh
+python -m pip install -r server/requirements.txt pytest httpx
+pytest tests/server -q
+```
+
+The `server-tests` CI job runs the same commands on Ubuntu. FastAPI's in-process
+client exercises startup, shutdown, Kokoro PCM framing and Qwen3 voice profiles.
+Fake inference backends supply audio so the tests can check word timing and
+runaway retries on a CPU. Hugging Face runs offline and voice files live in
+pytest's temporary directory. Use `-rx` to see the reasons for expected failures.
+
 ## Frontend setup logic
 
 From `gui/`, run `npm ci` and `npm test`. Vitest covers the Setup and Qwen3
@@ -25,5 +40,4 @@ installer onto a fresh x64 Windows runner and checks:
 | Uninstall | Removal of uninstall metadata, CLSIDs, and all VoiceLink classic and OneCore tokens in both registry views. |
 | Upgrade | Install the latest stable release, verify its version, install the PR build over it, then repeat the registration, speech and cleanup checks. Matching release and build versions produce an explicit skip. |
 
-The Actions job summary shows the result and evidence for each step. The
-server (pytest) and Rust unit suites are planned as separate layers.
+The Actions job summary shows the result and evidence for each step.

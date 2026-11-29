@@ -44,7 +44,6 @@ import time
 import json
 import threading
 import numpy as np
-import torch
 from typing import Callable, Generator
 from pathlib import Path
 from loguru import logger
@@ -311,6 +310,8 @@ class Qwen3Model(TTSModel):
                     "Voice design needs the Full (1.7B) Qwen3 tier. Switch to it in Settings > Qwen3.",
                     status_code=400,
                 )
+            import torch
+
             fq = _faster_qwen3()
             if not torch.cuda.is_available():
                 raise Qwen3Error(
@@ -351,6 +352,8 @@ class Qwen3Model(TTSModel):
 
             if unloaded:
                 try:
+                    import torch
+
                     if torch.cuda.is_available():
                         torch.cuda.empty_cache()
                 except Exception:
