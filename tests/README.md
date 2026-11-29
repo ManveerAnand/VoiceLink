@@ -22,6 +22,20 @@ CUDA PyTorch decisions, runtime package checks, network retries and error
 messages. The tests run in Node without a GPU, Python installation or Tauri.
 The CI build runs them immediately after installing frontend dependencies.
 
+## Rust app logic
+
+The Windows build job compiles the SAPI DLLs and frontend assets, then runs
+`cargo test --locked --release --lib --features tauri/custom-protocol` from
+`gui/src-tauri/`. The tests share the release dependency cache with the Tauri
+build. They exercise config compatibility, install markers, cache paths, tier
+readiness, removal selection, voice IDs, error messages, size and log formatting.
+
+Filesystem tests create disposable data directories. The removal tests use real
+Windows file symlinks so canonicalizing a snapshot entry resolves to its blob.
+The runner must allow symlink creation. A regression test checks that removal
+leaves other models published by Qwen (e.g. Qwen2.5) alone. No test launches the
+app, contacts a server, reads an installed config or edits the registry.
+
 ## Windows installer
 
 **CI only.** `installer/smoke.ps1` installs and uninstalls real software, changes
