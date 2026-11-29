@@ -67,3 +67,25 @@ jobs:
           name: VoiceLink-installer
           path: gui/src-tauri/target/release/bundle/nsis/*.exe
           retention-days: 7
+
+  installer-test:
+    name: Installer smoke and upgrade
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: VoiceLink-installer
+          path: installer
+      - name: Test installer
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $setup = @(Get-ChildItem installer -File -Filter '*x64-setup.exe')
+          if ($setup.Count -ne 1) { throw "Expected one x64 installer, found $($setup.Count)" }
+          ./tests/installer/smoke.ps1 -IAmCI -Installer $setup[0].FullName -InstallDir "$env:RUNNER_TEMP\VoiceLink Smoke"
