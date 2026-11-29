@@ -1,5 +1,14 @@
 # VoiceLink tests
 
+## Frontend setup logic
+
+From `gui/`, run `npm ci` and `npm test`. Vitest covers the Setup and Qwen3
+CUDA PyTorch decisions, runtime package checks, network retries and error
+messages. The tests run in Node without a GPU, Python installation or Tauri.
+The CI build runs them immediately after installing frontend dependencies.
+
+## Windows installer
+
 **CI only.** `installer/smoke.ps1` installs and uninstalls real software, changes
 machine-wide voice and COM registrations, and invokes installer hooks that can stop
 running applications. Run it only on a disposable Windows runner. It requires
@@ -17,5 +26,4 @@ installer onto a fresh x64 Windows runner and checks:
 | Upgrade | Install the latest stable release, verify its version, install the PR build over it, then repeat the registration, speech and cleanup checks. Matching release and build versions produce an explicit skip. |
 
 The Actions job summary shows the result and evidence for each step. The
-setup-logic (Vitest), server (pytest), and Rust unit suites are planned
-as separate layers.
+server (pytest) and Rust unit suites are planned as separate layers.
