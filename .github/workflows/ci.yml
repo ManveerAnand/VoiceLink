@@ -57,6 +57,10 @@ jobs:
         working-directory: gui
         run: npm ci
 
+      - name: Test frontend setup logic
+        working-directory: gui
+        run: npm test
+
       - name: Build Tauri app
         working-directory: gui
         run: npm run tauri build
