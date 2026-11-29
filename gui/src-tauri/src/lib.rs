@@ -1108,12 +1108,16 @@ fn server_error(status: reqwest::StatusCode, body: &str) -> String {
 
 /// A request that never reached the server
 fn server_unreachable(e: reqwest::Error) -> String {
-    if e.is_connect() {
+    server_unreachable_message(e.is_connect(), e.is_timeout(), &e)
+}
+
+fn server_unreachable_message(connect: bool, timeout: bool, error: &impl std::fmt::Display) -> String {
+    if connect {
         "VoiceLink's server is not running. Start it from the Dashboard first.".to_string()
-    } else if e.is_timeout() {
+    } else if timeout {
         "The server took too long to answer. The first Qwen3 request after starting can take a minute; try again.".to_string()
     } else {
-        format!("Could not reach VoiceLink's server: {}", e)
+        format!("Could not reach VoiceLink's server: {}", error)
     }
 }
 
@@ -3309,13 +3313,4 @@ pub fn run() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::strip_ansi;
-
-    #[test]
-    fn strips_log_colors() {
-        let raw = "\u{1b}[32m22:26:01\u{1b}[0m | \u{1b}[1m    INFO\u{1b}[0m | Server ready";
-        assert_eq!(strip_ansi(raw), "22:26:01 |     INFO | Server ready");
-        assert_eq!(strip_ansi("plain line"), "plain line");
-    }
-}
+mod tests;

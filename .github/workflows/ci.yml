@@ -73,6 +73,14 @@ jobs:
         working-directory: gui
         run: npm test
 
+      - name: Build frontend assets for Rust tests
+        working-directory: gui
+        run: npm run build
+
+      - name: Test Rust app logic
+        working-directory: gui/src-tauri
+        run: cargo test --locked --release --lib --features tauri/custom-protocol
+
       - name: Build Tauri app
         working-directory: gui
         run: npm run tauri build
