@@ -110,6 +110,15 @@ fn tier_selects_expected_repos() {
 }
 
 #[test]
+fn removal_prefix_matches_every_downloaded_repo() {
+    for tier in ["standard", "full"] {
+        for repo in qwen3_repos(tier) {
+            assert!(format!("models--Qwen--{repo}").starts_with(QWEN3_REPO_PREFIX), "{tier}: {repo}");
+        }
+    }
+}
+
+#[test]
 fn models_require_complete_weights_for_every_repo_in_tier() {
     let tmp = TempDir::new();
     let cfg = tmp.config();
@@ -199,7 +208,6 @@ fn removal_includes_qwen_models_and_incomplete_download_locks() {
 }
 
 #[test]
-#[ignore = "Removal selects unrelated models and their blobs from the Qwen publisher"]
 fn removal_preserves_other_qwen_products() {
     let tmp = TempDir::new();
     let cfg = tmp.config();

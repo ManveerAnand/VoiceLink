@@ -224,6 +224,9 @@ fn hf_home(cfg: &AppConfig) -> PathBuf {
 /// the list or pins in main.ts (QWEN3_RUNTIME_PACKAGES) change.
 const QWEN3_RUNTIME_VERSION: &str = "1";
 
+/// HF cache folder prefix for the Qwen3-TTS repos downloaded by `qwen3_repos`.
+const QWEN3_REPO_PREFIX: &str = "models--Qwen--Qwen3-TTS-";
+
 /// Hugging Face repos (under Qwen/) the downloader fetches for a tier
 fn qwen3_repos(tier: &str) -> &'static [&'static str] {
     if tier == "full" {
@@ -1466,7 +1469,7 @@ fn qwen3_model_dirs(cfg: &AppConfig) -> Vec<PathBuf> {
         .iter()
         .flat_map(|dir| std::fs::read_dir(dir).into_iter().flatten().flatten())
         .map(|e| e.path())
-        .filter(|p| p.file_name().map_or(false, |n| n.to_string_lossy().starts_with("models--Qwen--")))
+        .filter(|p| p.file_name().map_or(false, |n| n.to_string_lossy().starts_with(QWEN3_REPO_PREFIX)))
         .collect()
 }
 
@@ -1484,14 +1487,14 @@ fn collect_targets(dir: &std::path::Path, out: &mut std::collections::HashSet<Pa
 
 /// The weight files behind the Qwen3 snapshot links. huggingface_hub 2.x keeps every download
 /// in ONE shared `hub/blobs` store instead of inside each model folder, so deleting the
-/// `models--Qwen--*` folders alone would leave gigabytes behind. A blob another model
+/// Qwen3-TTS repo folders alone would leave gigabytes behind. A blob another model
 /// (Kokoro) also links to is kept.
 fn qwen3_shared_blobs(cfg: &AppConfig) -> Vec<PathBuf> {
     let (mut qwen, mut others) = (std::collections::HashSet::new(), std::collections::HashSet::new());
     for e in std::fs::read_dir(hf_home(cfg).join("hub")).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().to_string();
         if name.starts_with("models--") {
-            collect_targets(&e.path().join("snapshots"), if name.starts_with("models--Qwen--") { &mut qwen } else { &mut others });
+            collect_targets(&e.path().join("snapshots"), if name.starts_with(QWEN3_REPO_PREFIX) { &mut qwen } else { &mut others });
         }
     }
     // Never delete anything a link resolves to outside our own HF cache
@@ -1661,7 +1664,7 @@ async fn qwen3_remove_files(app: AppHandle, delete_voices: bool) -> Result<u64, 
         }
     }
 
-    // 3. Model files: their blobs in the shared store, then the folders named models--Qwen--* in our HF cache
+    // 3. Model files: their blobs in the shared store, then the Qwen3-TTS repo folders in our HF cache
     for p in &blobs {
         if std::fs::remove_file(p).is_err() && p.exists() {
             stuck.push(p.to_string_lossy().to_string());
