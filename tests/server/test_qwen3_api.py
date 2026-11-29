@@ -10,9 +10,9 @@ from server.routers import qwen3
 
 @pytest.fixture
 def clone_model(monkeypatch):
-    backend = Mock(tier="standard", clone_downgraded=False)
+    backend = Mock(clone_downgraded=False)
     backend.synthesize_cloned.return_value = [b"\x01\x02", b"\x03\x04"]
-    monkeypatch.setattr(qwen3, "_qwen3_model", backend)
+    monkeypatch.setattr(qwen3, "get_qwen3_model", lambda: backend)
 
     def decode(upload, wav):
         wav.write_bytes(upload.read_bytes())

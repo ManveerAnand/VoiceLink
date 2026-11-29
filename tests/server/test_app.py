@@ -22,7 +22,7 @@ def test_lifespan_health_and_warmup(model, monkeypatch):
             "gpu_available": False, "gpu_name": None,
         }
         model._pipeline.assert_called_once_with(
-            "Warming up the voice engine.", voice="af_heart", speed=1.0,
+            "Warming up the voice engine.", voice=main.settings.model.kokoro_default_voice, speed=1.0,
         )
     assert not model.is_loaded
 
