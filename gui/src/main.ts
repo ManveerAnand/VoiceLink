@@ -1571,8 +1571,9 @@ async function runSetup() {
       // pip's default torch on Windows is CPU-only; install the CUDA build first
       // so kokoro reuses it. cu126 still supports older cards (GTX 10xx).
       // Unchecked: kokoro pulls the (much smaller) CPU build instead.
+      // An upgrade keeps a PyTorch that already uses the GPU instead of re-downloading 2.6 GB
       const gpu = useGpu ? await invoke<GpuInfo>("check_gpu").catch(() => null) : null;
-      if (gpu?.available) {
+      if (gpu?.available && !(await hasCudaTorch(paths.python_exe, "deps"))) {
         setStepProgress("deps", 40, "Installing PyTorch for your GPU (large download)...");
         await runNetworkCommand("deps", {
           program: paths.python_exe,
@@ -1689,7 +1690,7 @@ async function runSetup() {
       if (btn) btn.disabled = false;
     } else {
       trayReport("failed", undefined, undefined, String(e));
-      setOverallStatus(`Setup failed: ${e}`, "error");
+      setOverallStatus(`Setup failed: ${accessDeniedHint(e) ?? e}`, "error");
       if (btn) {
         btn.textContent = "Retry Setup";
         btn.disabled = false;
@@ -2212,6 +2213,20 @@ const Q3_STEPS: Record<string, string[]> = {
 
 const CUDA_TORCH = "torch==2.14.1+cu126"; // The exact CUDA build makes pip replace an existing CPU build.
 
+/** Whether the installed PyTorch can already use the GPU (any version); then there is nothing to reinstall */
+function hasCudaTorch(pythonExe: string, stepName: string): Promise<boolean> {
+  return invoke("setup_run_command", {
+    program: pythonExe, args: ["-c", "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 3)"], stepName,
+  }).then(() => true, () => false);
+}
+
+/** pip cannot replace files an administrator created in the data folder (e.g. a manual install from an admin window) */
+function accessDeniedHint(e: unknown): string | null {
+  return /\[WinError 5\]|Access is denied/i.test(String(e))
+    ? "Windows blocked changes to files in the VoiceLink data folder, most likely because they were created from an administrator window. Choose a new data folder in Setup, or run VoiceLink once as administrator and retry."
+    : null;
+}
+
 // What faster-qwen3-tts needs at runtime. Bump QWEN3_RUNTIME_VERSION in lib.rs when this changes.
 // faster-qwen3-tts and qwen-tts-hf go in with --no-deps: their own dependency lists pull in
 // gradio (a demo UI with ~60 packages) and let pip swap the PyTorch build. These are the imports
@@ -2423,10 +2438,7 @@ async function downloadQwen3Models(tierOverride?: string) {
       // Qwen3 needs CUDA PyTorch; a setup done without GPU acceleration has the CPU build
       setText("Checking PyTorch...");
       setFill(2);
-      const hasCudaTorch = await invoke("setup_run_command", {
-        program: pythonExe, args: ["-c", "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 3)"], stepName: "qwen3-check",
-      }).then(() => true, () => false);
-      if (!hasCudaTorch) {
+      if (!(await hasCudaTorch(pythonExe, "qwen3-check"))) {
         setText("Installing PyTorch for your GPU (large download)...");
         await pip([CUDA_TORCH], ["--index-url", "https://download.pytorch.org/whl/cu126"]);
       }
@@ -2494,7 +2506,7 @@ async function downloadQwen3Models(tierOverride?: string) {
       setBtns("Resume Download", false);
     } else {
       // Actual error
-      const shortErr = extractDownloadError(errStr);
+      const shortErr = accessDeniedHint(errStr) ?? extractDownloadError(errStr);
       setText(`Failed: ${shortErr}`);
       setFill(0);
       stopQwen3Progress("error");
